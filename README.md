@@ -1,6 +1,6 @@
 # PM₂.₅ and recorded child malnutrition in Rajasthan
 
-[Read the executed notebook](CAN_V3.ipynb) · [Inspect the block data](data/blocks.csv) · [Model estimates](results/estimates.csv) · [Spatial diagnostics](results/spatial.csv)
+[Read the executed notebook](CAN_V3.ipynb) · [45,040 village rows](villages.csv) · [Data dictionary](DATA_DICTIONARY.md) · [Block data](data/blocks.csv) · [Model estimates](results/estimates.csv) · [Spatial diagnostics](results/spatial.csv)
 
 **Do villages in blocks with higher PM₂.₅ record more child malnutrition cases?** The estimated difference is small and uncertain. Across 244 blocks, a ten-unit increase in the supplied PM₂.₅ measure corresponds to **0.038 additional cases per village** on average (95% HC3 interval −0.005 to 0.080). The available data cannot support geographic targeting of nutrition interventions.
 
@@ -26,20 +26,43 @@ I retained the 44,778 villages with codes, calculated each block’s average vil
 - **Spatial dependence.** At eight nearest neighbours, Moran’s I is 0.695 for exposure and −0.003 for the primary residuals. The pattern persists at four and twelve neighbours. Residual permutations are diagnostic. HC3 permits unequal variance but assumes independence across blocks.
 - **Measurement.** Village counts cover 0–13 almost uniformly. The effect of anonymisation is unknown. Dates, physical exposure units, the number of eligible children and screening coverage are unavailable. A follow-up study needs these before estimating prevalence or interpreting an exposure contrast as a health effect.
 
+## What happens when we predict in another region?
+
+A useful exposure-based rule would have to outperform a simple alternative in unseen blocks. I held out one of five longitude bands at a time, then repeated the test by latitude. The baseline gives every held-out block the mean of the training blocks.
+
+| Held-out bands | Training mean | Linear PM₂.₅ model | Quadratic PM₂.₅ model |
+|---|---:|---:|---:|
+| West to east | 0.24376 | 0.24553 | 0.24614 |
+| South to north | 0.24505 | 0.24501 | 0.24587 |
+
+Values are mean absolute errors in cases per village, pooled across all 244 held-out predictions per orientation. Lower is better. The linear model gains only 0.00004 in one direction and loses 0.00177 in the other. Neither specification consistently improves on the baseline.
+
+![Changes in held-out mean absolute error relative to the mean baseline](transfer.png)
+
+*Bars below zero indicate lower error than the baseline. [Inspect errors by band](geographic_errors.csv).*
+
+## How to audit the findings
+
+The notebook answers eight questions, starting with missing block codes and ending with predictions in unseen areas. The most consequential check concerns the level at which variation occurs. All PM₂.₅ variation is between blocks, while only 0.466% of village malnutrition count variation is between blocks. Removing one block at a time leaves the fitted slope positive across all 244 refits, but the full-sample interval still includes zero.
+
+The [village data](villages.csv) include all observed counts. For a quick check, filter to rows with a block code, then group by `cases`. The 14 categories range from 3,077 to 3,303 villages each. This near-uniform distribution also appears in other outcomes. It raises questions about how the data were generated and anonymised.
+
+![Near-uniform frequencies across malnutrition and cancer counts](frequency.png)
+
 ## Reproduce
 
-Run from the repository root in a clean Python 3.10 environment. The analysis uses the included CSV and needs no Google Drive account, live map service or individual records.
+Run from the repository root in a clean Python 3.10 environment. The analysis uses the two included data files and needs no Google Drive account, live map service or individual records.
 
 ~~~sh
 python -m pip install -r requirements.txt
 python reproduce.py
 ~~~
 
-The script executes all six code cells, validates the notebook and recreates both CSV results and both figures. The notebook checks sample sizes, frequency integrity and agreement with the original rank correlation. Each spatial diagnostic uses 999 permutations seeded at 2024.
+The script executes every code cell, validates the notebook and recreates three results tables and four figures. The notebook checks sample sizes, frequency integrity and agreement with the original rank correlation. Each spatial diagnostic uses 999 permutations seeded at 2024.
 
 ## Data provenance
 
-The assignment file was named `climate_health_anonymized_dataset.geojson`. [extract.py](extract.py) validates its SHA-256 digest, verifies unique village IDs and within-block constancy, then builds [the aggregate table](data/blocks.csv). The compact table suffices for the full analysis. It omits village identifiers and polygon boundaries. To rebuild it from a copy of the original file, run `python extract.py path/to/climate_health_anonymized_dataset.geojson`.
+The assignment file was named `climate_health_anonymized_dataset.geojson`. [extract.py](extract.py) validates its SHA-256 digest, verifies unique village IDs and within-block constancy, then builds the village and block tables. The included CSVs omit original village identifiers and polygon boundaries. To rebuild both files from a copy of the original file, run `python extract.py path/to/climate_health_anonymized_dataset.geojson`.
 
 | Column | Meaning |
 |---|---|

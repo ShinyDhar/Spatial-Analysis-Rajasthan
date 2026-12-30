@@ -1,4 +1,4 @@
-"""Derive the small, auditable block table from the original CAN assignment file."""
+"""Derive reviewable village and block tables from the original CAN assignment file."""
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -15,6 +15,16 @@ FIELDS = {
 }
 
 
+HEALTH = {
+    "number_of_tb_cases": "tb",
+    "number_of_heart_disease_cases": "heart_disease",
+    "number_of_cancer_cases": "cancer",
+    "number_of_maternal_anemia_cases": "maternal_anemia",
+    "number_of_smoker_cases": "smokers",
+    "number_of_lung_problem_cases": "lung_problems",
+}
+
+
 def records(features):
     for feature in features:
         props, geom = feature["properties"], feature["geometry"]
@@ -25,7 +35,7 @@ def records(features):
             "block": props["block_code_census"], "village": props["rajas_id"],
             "cases": props["number_of_child_malnutrition_cases"],
             "lon": (min(lon) + max(lon)) / 2, "lat": (min(lat) + max(lat)) / 2,
-            **{name: props[key] for key, name in FIELDS.items()},
+            **{name: props[key] for key, name in {**FIELDS, **HEALTH}.items()},
         }
 
 
@@ -45,8 +55,15 @@ def extract(path):
     blocks = groups[covariates].first()
     blocks[["lon", "lat"]] = groups[["lon", "lat"]].mean().round(2)
     counts = pd.crosstab(villages.block, villages.cases).add_prefix("n_")
-    return blocks.join(counts).reset_index()
+    # Shuffle the rows before numbering, omitting the source key and village coordinates.
+    release = villages.drop(columns=["lon", "lat", "village"]).sample(
+        frac=1, random_state=2024, ignore_index=True
+    )
+    release.insert(0, "row_id", [f"V{i:05d}" for i in range(1, len(release) + 1)])
+    return release, blocks.join(counts).reset_index()
 
 
 if __name__ == "__main__":
-    extract(sys.argv[1]).to_csv("data/blocks.csv", index=False, lineterminator="\n")
+    release, blocks = extract(sys.argv[1])
+    release.to_csv("villages.csv", index=False, lineterminator="\n")
+    blocks.to_csv("data/blocks.csv", index=False, lineterminator="\n")
