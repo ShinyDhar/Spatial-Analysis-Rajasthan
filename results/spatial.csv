@@ -1,0 +1,13 @@
+measure,neighbors,Moran_I,permutation_p
+PM2.5,4,0.752413,0.001000
+PM2.5,8,0.695009,0.001000
+PM2.5,12,0.650147,0.001000
+Mean cases,4,-0.011588,0.876000
+Mean cases,8,-0.001306,0.938000
+Mean cases,12,0.001707,0.802000
+Primary residual,4,-0.017482,0.767000
+Primary residual,8,-0.003196,0.984000
+Primary residual,12,0.002505,0.784000
+Adjusted residual,4,-0.021457,0.703000
+Adjusted residual,8,-0.003359,0.983000
+Adjusted residual,12,0.002103,0.793000
